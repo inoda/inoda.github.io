@@ -1,44 +1,828 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-time="day">
   <head>
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Isaac Noda is a full-stack software engineer and product leader, currently based in Salt Lake City. This is his personal site.">
+    <meta name="theme-color" content="#7ec8e3">
     <title>Isaac Noda</title>
+    <script>
+      // pick the time of day before first paint so there's no flash of "day"
+      (function () {
+        var h = new Date().getHours();
+        var t = h >= 5 && h < 8 ? "dawn" : h >= 8 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night";
+        document.documentElement.setAttribute("data-time", t);
+        document.documentElement.classList.add("preload");
+      })();
+    </script>
 
     <style>
+      /* ---------- palettes (one per time of day) ---------- */
+      :root,
+      [data-time="day"] {
+        --sky-top: #6fc1e0;
+        --sky-bottom: #d9f2ef;
+        --sun: #fff8e1;
+        --glow: rgba(255, 248, 220, 0.55);
+        --cloud: rgba(255, 255, 255, 0.75);
+        --far: #a9d7cc;
+        --mid: #74b9a8;
+        --near: #3e8c80;
+        --tree: #2f7268;
+        --snow: #f4fbfb;
+        --ink: #1f5a66;
+        --hiker: #575a5e;
+        --ink-shadow: rgba(255, 255, 255, 0.35);
+        --water-top: #a3dfe0;
+        --water-bottom: #2f86a0;
+        --shimmer: rgba(255, 255, 255, 0.75);
+        --stars: 0;
+        --hiker-shadow: 0.22;
+        --sun-x: 720px;
+        --sun-y: var(--view-top, 0px); /* highest point: centered, half off the top edge */
+        --moon-x: 330px;
+        --moon-y: 560px;               /* waiting just below the horizon */
+        --reflect: #fff8e1;
+      }
+
+      [data-time="dawn"] {
+        --sky-top: #9db4e2;
+        --sky-bottom: #ffd2b3;
+        --sun: #fff0d4;
+        --glow: rgba(255, 214, 180, 0.6);
+        --cloud: rgba(255, 236, 228, 0.5);
+        --far: #c3aecb;
+        --mid: #9a8cb8;
+        --near: #66699c;
+        --tree: #545a8c;
+        --snow: #ffe9e0;
+        --ink: #464b80;
+        --hiker: #5c5577;
+        --ink-shadow: rgba(255, 240, 230, 0.35);
+        --water-top: #f3c8b6;
+        --water-bottom: #6a78b3;
+        --shimmer: rgba(255, 240, 225, 0.8);
+        --stars: 0.15;
+        --hiker-shadow: 0.16;
+        --sun-x: 290px;
+        --sun-y: var(--dawn-y, 330px); /* rising behind the left ridge; height set from the ridge */
+        --moon-x: 330px;
+        --moon-y: calc(var(--view-top, 0px) - 180px); /* drifted up just off the top */
+        --reflect: #fff0d4;
+      }
+
+      [data-time="dusk"] {
+        --sky-top: #5a5aa3;
+        --sky-bottom: #f8a98a;
+        --sun: #ffe2b8;
+        --glow: rgba(255, 170, 130, 0.6);
+        --cloud: rgba(238, 168, 178, 0.42);
+        --far: #c48aa2;
+        --mid: #8b6a9c;
+        --near: #4b4a7c;
+        --tree: #3d3c6a;
+        --snow: #f6d3cf;
+        --ink: #fff;
+        --hiker: #523f60;
+        --ink-shadow: rgba(40, 30, 80, 0.5);
+        --water-top: #eba08f;
+        --water-bottom: #383c72;
+        --shimmer: rgba(255, 220, 200, 0.8);
+        --stars: 0.35;
+        --hiker-shadow: 0.18;
+        --sun-x: 1310px;
+        --sun-y: var(--dusk-y, 352px); /* nearly set behind the right ridge */
+        --moon-x: 330px;
+        --moon-y: 560px;
+        --reflect: #ffe2b8;
+      }
+
+      [data-time="night"] {
+        --sky-top: #0c1634;
+        --sky-bottom: #2d3d70;
+        --sun: #ffe2b8;
+        --glow: rgba(255, 170, 130, 0.6);
+        --cloud: rgba(150, 165, 210, 0.25);
+        --far: #2b3a68;
+        --mid: #212d55;
+        --near: #151e3c;
+        --tree: #10182f;
+        --snow: #6f7ca8;
+        --ink: #fff;
+        --hiker: #0e1328;
+        --ink-shadow: rgba(10, 20, 50, 0.4);
+        --water-top: #2b3c6c;
+        --water-bottom: #0a1230;
+        --shimmer: rgba(220, 230, 255, 0.55);
+        --stars: 1;
+        --hiker-shadow: 0.1;
+        --sun-x: 1310px;
+        --sun-y: 700px;               /* straight below where it set */
+        --moon-x: 330px;
+        --moon-y: 170px;
+        --reflect: #f4f1de;
+      }
+
+      /* ---------- base ---------- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
       body {
-        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        margin: 100px auto;
-        max-width: 800px;
-        background-color: rgb(25, 25, 25);
-        color: rgb(212, 212, 212);
+        margin: 0;
+        height: 100%;
+      }
+
+      body {
+        font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--sky-top);
+        color: #fff;
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .scene {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .scene * {
+        transition: fill 2.5s ease, stop-color 2.5s ease, opacity 2.5s ease;
+      }
+
+      .sun {
+        transform: translate(clamp(var(--view-min, 0px), var(--sun-x), var(--view-max, 1440px)), var(--sun-y));
+        transition: transform 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .moon {
+        transform: translate(clamp(var(--view-min, 0px), var(--moon-x), var(--view-max, 1440px)), var(--moon-y));
+        transition: transform 2.4s cubic-bezier(0.2, 0.7, 0.3, 1);
+      }
+
+      /* sequence the hand-offs: the sun sets, then the moon rises;
+         the moon drifts off the top, then the sun rises */
+      [data-time="night"] .moon {
+        transition-delay: 0.4s;
+      }
+
+      [data-time="dawn"] .sun {
+        transition: transform 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) 1.35s;
+      }
+
+      /* the moon leaves at dawn with a slow, even drift */
+      [data-time="dawn"] .moon {
+        transition: transform 3s cubic-bezier(0.45, 0, 0.55, 1);
+      }
+
+      /* moving between hidden spots (above the screen → below the horizon) happens instantly */
+      [data-time="day"] .moon {
+        transition: none;
+      }
+
+      .stars {
+        opacity: var(--stars);
+      }
+
+      .star {
+        animation: twinkle 4s ease-in-out infinite;
+      }
+
+      .cloud {
+        animation: drift linear infinite;
+      }
+
+      .shimmer {
+        animation: shimmer 6s ease-in-out infinite;
+        opacity: 0;
+      }
+
+      .hiker-shadow {
+        fill: #000;
+        opacity: var(--hiker-shadow);
+      }
+
+      .hiker {
+        stroke-width: 1.15;
+        stroke-linecap: round;
+      }
+
+      .hiker line {
+        stroke: var(--hiker);
+        transition: stroke 2.5s ease;
+      }
+
+      /* fills are set on each shape, not inherited from a parent group: when a group and its
+         children both fade an inherited color, the children keep re-chasing the group and the
+         change drags on (very noticeable in Safari) */
+      .hiker circle,
+      .hiker rect {
+        fill: var(--hiker);
+      }
+
+      .hill {
+        fill: var(--near);
+      }
+
+      #trees path {
+        fill: var(--tree);
+      }
+
+      .hiker circle,
+      .hiker rect {
+        stroke: none;
+      }
+
+      @keyframes twinkle {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+
+      @keyframes drift {
+        from { transform: translateX(-400px); }
+        to { transform: translateX(1840px); }
+      }
+
+      @keyframes shimmer {
+        0%, 100% { opacity: 0; transform: translateX(0); }
+        50% { opacity: 1; transform: translateX(14px); }
+      }
+
+      /* ---------- content ---------- */
+      main {
+        position: fixed;
+        z-index: 1;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: center;
+        padding: clamp(40px, 9vh, 96px) 24px 0;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .card {
+        pointer-events: auto;
+        color: var(--ink);
+        text-shadow: 0 1px 12px var(--ink-shadow);
+        transition: color 2.5s ease;
+        animation: rise 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        opacity: 0.9;
       }
 
       p {
         margin: 0;
-        margin-bottom: 15px;
-        padding: 0 30px;
-        font-size: 18px;
+        font-size: 14px;
+        line-height: 1.7;
+        opacity: 0.75;
+        text-wrap: balance;
       }
 
       a {
-        color: rgb(212, 212, 212);
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+        text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+        transition: text-decoration-color 0.3s ease;
       }
 
       a:hover {
-        color: rgb(243, 243, 243);
+        text-decoration-color: currentColor;
+      }
+
+      .time-toggle {
+        position: fixed;
+        top: clamp(20px, 4vh, 40px);
+        right: clamp(20px, 4vw, 48px);
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: rgba(255, 255, 255, 0.14);
+        box-shadow: 0 2px 10px rgba(20, 40, 80, 0.12);
+        opacity: 0.9;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        color: #fff;
+        font-size: 15px;
+        cursor: pointer;
+        transition: transform 0.3s ease, background 0.3s ease, opacity 0.3s ease;
+      }
+
+      .time-toggle:hover {
+        transform: scale(1.05);
+        background: rgba(255, 255, 255, 0.24);
+        opacity: 1;
+      }
+
+      .preload *,
+      .preload *::before,
+      .preload *::after {
+        transition: none !important;
+      }
+
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        .scene * {
+          animation: none !important;
+          transition: none !important;
+        }
+        .shimmer { opacity: 0.6; }
       }
     </style>
   </head>
 
   <body>
-    <p>Hello! I'm Isaac.</p>
-    <p>
-      I'm a full-stack software engineer and product leader.
-    </p>
+    <svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="560">
+          <stop offset="0" style="stop-color: var(--sky-top)" />
+          <stop offset="1" style="stop-color: var(--sky-bottom)" />
+        </linearGradient>
+        <linearGradient id="water" gradientUnits="userSpaceOnUse" x1="0" y1="519" x2="0" y2="900">
+          <stop offset="0" style="stop-color: var(--water-top)" />
+          <stop offset="1" style="stop-color: var(--water-bottom)" />
+        </linearGradient>
+        <radialGradient id="glow">
+          <stop offset="0" style="stop-color: var(--glow)" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="moon-glow">
+          <stop offset="0" stop-color="rgb(220, 225, 255)" stop-opacity="0.25" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0" />
+        </radialGradient>
+        <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="2.5" />
+        </filter>
+        <mask id="sun-mask" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="5440" height="5000">
+          <g class="sun"><circle r="48" fill="#fff" /></g>
+        </mask>
+      </defs>
 
-    <p>
-      I'm currently working at <a href="https://getdx.com/" target="_blank">DX</a>.
-    </p>
+      <!-- sky -->
+      <rect y="-1600" width="1440" height="2160" fill="url(#sky)" />
+      <g class="stars" id="stars"></g>
+
+      <g class="sun">
+        <circle r="160" fill="url(#glow)" />
+        <circle r="46" style="fill: var(--sun)" />
+      </g>
+
+      <g class="moon">
+        <circle r="160" fill="url(#moon-glow)" />
+        <circle r="46" fill="#f4f1de" />
+        <!-- a few flat, slightly darker spots -->
+        <g fill="#e1dcc6">
+          <circle cx="-14" cy="-12" r="11" />
+          <circle cx="13" cy="-3" r="7" />
+          <circle cx="-3" cy="17" r="6" />
+          <circle cx="21" cy="17" r="3.5" />
+          <circle cx="5" cy="-26" r="3" />
+        </g>
+      </g>
+
+      <!-- clouds -->
+      <g id="clouds">
+        <g class="cloud" style="animation-duration: 140s; animation-delay: -40s">
+          <path style="fill: var(--cloud)" d="M0 140 a26 26 0 0 1 40 -22 a34 34 0 0 1 62 6 a22 22 0 0 1 28 16 z" />
+        </g>
+        <g class="cloud" style="animation-duration: 190s; animation-delay: -120s">
+          <path style="fill: var(--cloud)" d="M0 220 a20 20 0 0 1 32 -16 a28 28 0 0 1 50 4 a18 18 0 0 1 22 12 z" />
+        </g>
+        <g class="cloud" style="animation-duration: 170s; animation-delay: -10s">
+          <path style="fill: var(--cloud)" d="M0 90 a30 30 0 0 1 46 -24 a40 40 0 0 1 72 8 a26 26 0 0 1 32 16 z" />
+        </g>
+      </g>
+      <!-- clouds drawn again at full strength only where they cross the sun, so they clearly sit in front of it -->
+      <g id="clouds-over-sun" mask="url(#sun-mask)"></g>
+
+      <!-- mountains: main range, rolling foothills -->
+      <g id="range">
+        <path style="fill: var(--far)"
+          d="M0 520 L0 380 L120 350 L200 362 L330 306 L420 338 L520 326 L600 345 L700 332 L840 330 L900 300 L960 272 L1000 262 L1080 200 L1190 250 L1230 244 L1300 320 L1370 330 L1440 342 L1440 520 Z" />
+        <!-- left / right faces of each peak, lit or shaded depending on where the sun or moon is -->
+        <g id="faces" fill="none">
+          <path data-peak="330" data-side="right" data-weight="1.8" d="M330 306 L420 338 L385 450 Z" />
+          <path data-peak="1080" data-side="left" d="M1080 200 L1000 262 L960 272 L1040 450 Z" />
+          <path data-peak="1080" data-side="right" d="M1080 200 L1190 250 L1230 244 L1300 320 L1150 450 Z" />
+        </g>
+        <path style="fill: var(--snow)" d="M1080 200 L1113 215 L1100 214 L1090 224 L1078 214 L1064 222 L1052 222 Z" />
+      </g>
+      <path id="mid" style="fill: var(--mid)"
+        d="M0 520 L0 446 Q90 418 180 432 T360 420 Q450 410 540 446 Q620 470 700 456 Q790 440 880 452 Q980 466 1060 440 Q1160 414 1270 430 T1440 424 L1440 520 Z" />
+      <g id="hiker"></g>
+
+      <!-- water -->
+      <rect y="519" width="1440" height="1500" fill="url(#water)" />
+
+      <!-- reflections -->
+      <g id="reflection" opacity="0.22" filter="url(#soft)" transform="translate(0 1040) scale(1 -1)"></g>
+      <g id="sunpath"></g>
+      <g id="shimmers"></g>
+
+      <!-- near shore + trees -->
+      <g id="trees"></g>
+      <g>
+        <path class="hill" d="M0 528 L0 470 Q200 452 380 492 Q470 512 540 528 Z" />
+        <path class="hill" d="M1440 528 L1440 458 Q1250 454 1090 496 Q1000 514 930 528 Z" />
+      </g>
+
+    </svg>
+
+    <main>
+      <div class="card">
+        <h1>Hi, I'm Isaac.</h1>
+        <p>I'm a full-stack software engineer and product leader.</p>
+        <p>I'm currently working at <a href="https://getdx.com/" target="_blank" rel="noopener">DX</a>.</p>
+      </div>
+    </main>
+
+    <button class="time-toggle" type="button" aria-label="Change time of day" title="Change time of day"></button>
+
+    <script>
+      (function () {
+        var NS = "http://www.w3.org/2000/svg";
+        var root = document.documentElement;
+        var svg = document.querySelector(".scene");
+
+        // real copies (not <use>) for the lake reflection and the clouds over the sun:
+        // Safari doesn't run color fades inside <use> copies, so they'd jump ahead of the originals
+        var copyInto = function (targetId, sourceIds) {
+          var target = document.getElementById(targetId);
+          sourceIds.forEach(function (id) {
+            var copy = document.getElementById(id).cloneNode(true);
+            copy.removeAttribute("id");
+            copy.querySelectorAll("[id]").forEach(function (n) { n.removeAttribute("id"); });
+            target.appendChild(copy);
+          });
+        };
+        copyInto("reflection", ["range", "mid"]);
+        copyInto("clouds-over-sun", ["clouds"]);
+
+        // fit the scene to the window.
+        // wide screens: crop mostly water, keep the sky.
+        // narrow/tall screens: zoom out just enough to keep the core of the scene
+        // (left shore → lake → big peak) in view, and let the sky and lake grow taller.
+        var MIN_W = 880, FOCUS_X = 790;
+
+        // height of the main mountain range at a given x (sampled once)
+        var rangeRidge = null;
+        var rangeTop = function (xx) {
+          if (!rangeRidge) {
+            rangeRidge = {};
+            var path = document.querySelector("#range path");
+            var total = path.getTotalLength();
+            for (var d = 0; d <= total; d += 2) {
+              var pt = path.getPointAtLength(d), k = Math.round(pt.x);
+              if (pt.y < 515 && (rangeRidge[k] === undefined || pt.y < rangeRidge[k])) rangeRidge[k] = pt.y;
+            }
+          }
+          var k0 = Math.round(xx);
+          for (var off = 0; off < 6; off++) {
+            if (rangeRidge[k0 + off] !== undefined) return rangeRidge[k0 + off];
+            if (rangeRidge[k0 - off] !== undefined) return rangeRidge[k0 - off];
+          }
+          return 330;
+        };
+
+        var fit = function () {
+          var a = window.innerWidth / window.innerHeight;
+          var x = 0, y = 0, w = 1440, h = 900;
+          if (a >= 1440 / 900) {
+            h = 1440 / a;
+            y = (900 - h) * 0.35;
+          } else {
+            w = Math.max(900 * a, MIN_W);
+            h = w / a;
+            x = Math.max(0, Math.min(1440 - w, FOCUS_X - w / 2));
+            y = Math.min(0, 520 - h * 0.58); // horizon sits a bit below the middle
+          }
+          svg.setAttribute("viewBox", [x, y, w, h].join(" "));
+          // keep the sun / moon inside the visible area
+          root.style.setProperty("--view-min", (x + 90) + "px");
+          root.style.setProperty("--view-max", (x + w - 90) + "px");
+          root.style.setProperty("--view-top", y + "px");
+          var clampX = function (v) { return Math.max(x + 90, Math.min(x + w - 90, v)); };
+          root.style.setProperty("--dawn-y", (rangeTop(clampX(290)) + 4) + "px");   // about half up
+          root.style.setProperty("--dusk-y", (rangeTop(clampX(1310)) + 30) + "px"); // just a sliver
+        };
+        fit();
+        window.addEventListener("resize", function () { fit(); shadePeaks(); });
+        var rand = function (a, b) { return a + Math.random() * (b - a); };
+        var el = function (tag, attrs, parent) {
+          var n = document.createElementNS(NS, tag);
+          for (var k in attrs) n.setAttribute(k, attrs[k]);
+          parent && parent.appendChild(n);
+          return n;
+        };
+
+        // time of day
+        var times = ["dawn", "day", "dusk", "night"];
+        // drawn icons (not text symbols) so they're the same size and centered on every device
+        var icon = function (body) {
+          return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' + body + "</svg>";
+        };
+        var icons = {
+          dawn: icon('<circle cx="12" cy="12" r="6.2" fill="none" /><path d="M12 5.8a6.2 6.2 0 0 0 0 12.4z" stroke="none" />'),
+          day: icon('<circle cx="12" cy="12" r="3.6" stroke="none" /><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6" fill="none" />'),
+          dusk: icon('<circle cx="12" cy="12" r="6.2" fill="none" /><path d="M12 5.8a6.2 6.2 0 0 1 0 12.4z" stroke="none" />'),
+          night: icon('<path d="M15.5 4.5a7.5 7.5 0 1 0 4 12.6 6.2 6.2 0 0 1-4-12.6z" stroke="none" />')
+        };
+        var themeColors = { dawn: "#9db4e2", day: "#6fc1e0", dusk: "#5a5aa3", night: "#0c1634" };
+        var current = root.getAttribute("data-time");
+        var toggle = document.querySelector(".time-toggle");
+        var DAWN_X = 290;
+        var suns = document.querySelectorAll(".sun");
+        var setTime = function (t) {
+          // the sun set on the right; while it's hidden below the horizon, move it
+          // (instantly) under the left side so it rises there at dawn
+          var fromNight = t === "dawn" && root.getAttribute("data-time") === "night";
+          if (fromNight) {
+            var css = getComputedStyle(root);
+            var sx = Math.max(parseFloat(css.getPropertyValue("--view-min")) || 0,
+                     Math.min(parseFloat(css.getPropertyValue("--view-max")) || 1440, DAWN_X));
+            suns.forEach(function (el) {
+              el.style.transition = "none";
+              el.style.transform = "translate(" + sx + "px, 520px)";
+            });
+            suns[0].getBoundingClientRect(); // apply the jump before the rise starts
+          }
+          current = t;
+          root.setAttribute("data-time", t);
+          if (fromNight) {
+            suns.forEach(function (el) {
+              el.style.transition = "";
+              el.style.transform = "";
+            });
+          }
+          toggle.innerHTML = icons[t];
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", themeColors[t]);
+          shadePeaks();
+        };
+
+        // light the face of each peak that points toward the sun / moon and shade the other.
+        // Low light (dawn, dusk) gives the most contrast; midday and moonlight are gentler.
+        var STRENGTH = { dawn: 1, day: 0.65, dusk: 1, night: 0.6 };
+        var faces = document.querySelectorAll("[data-peak]"); // the peaks and their reflection
+        var shadePeaks = function () {
+          var t = root.getAttribute("data-time");
+          var css = getComputedStyle(root);
+          var lx = parseFloat(css.getPropertyValue(t === "night" ? "--moon-x" : "--sun-x")) || 720;
+          lx = Math.max(parseFloat(css.getPropertyValue("--view-min")) || 0,
+               Math.min(parseFloat(css.getPropertyValue("--view-max")) || 1440, lx));
+          var k = STRENGTH[t] || 0.6;
+          faces.forEach(function (f) {
+            var w = k * (parseFloat(f.getAttribute("data-weight")) || 1); // front facets get a softer version
+            var dx = lx - parseFloat(f.getAttribute("data-peak"));
+            var towardLight = (dx < 0) === (f.getAttribute("data-side") === "left");
+            f.style.fill = Math.abs(dx) < 60 ? "rgba(20, 30, 70, " + (0.05 * w).toFixed(3) + ")"
+              : towardLight ? "rgba(255, 255, 255, " + Math.min(0.11, 0.08 * w).toFixed(3) + ")"
+              : "rgba(20, 30, 70, " + Math.min(0.16, 0.11 * w).toFixed(3) + ")";
+          });
+        };
+        setTime(current);
+        // re-enable fades after the first frame is painted
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { root.classList.remove("preload"); });
+        });
+        toggle.addEventListener("click", function () {
+          setTime(times[(times.indexOf(current) + 1) % times.length]);
+        });
+
+        // stars
+        var stars = document.getElementById("stars");
+        for (var i = 0; i < 340; i++) { // spread up into the extra sky shown on tall screens
+          el("circle", {
+            class: "star", cx: rand(0, 1440), cy: rand(-1200, 380), r: rand(0.6, 1.8), fill: "#fff",
+            style: "animation-delay:" + rand(-4, 0) + "s;animation-duration:" + rand(3, 6) + "s"
+          }, stars);
+        }
+
+        // pine trees along the shores
+        var trees = document.getElementById("trees");
+        var pine = function (x, base, hgt) {
+          var w = hgt * 0.32;
+          el("path", {
+            d: "M" + x + " " + (base - hgt) + " L" + (x + w) + " " + base + " L" + (x - w) + " " + base + " Z"
+          }, trees);
+        };
+        // sample each hill's top edge so trees sit on the actual slope
+        var hillTop = {};
+        document.querySelectorAll(".hill").forEach(function (hill) {
+          var len = hill.getTotalLength();
+          for (var s = 0; s <= len; s += 2) {
+            var pt = hill.getPointAtLength(s);
+            var key = Math.round(pt.x);
+            if (pt.y < 527 && (hillTop[key] === undefined || pt.y < hillTop[key])) hillTop[key] = pt.y;
+          }
+        });
+        var topAt = function (x) {
+          for (var d = 0; d < 6; d++) {
+            if (hillTop[Math.round(x) + d] !== undefined) return hillTop[Math.round(x) + d];
+            if (hillTop[Math.round(x) - d] !== undefined) return hillTop[Math.round(x) - d];
+          }
+        };
+        var plant = function (x, hgt) {
+          var y = topAt(x);
+          if (y === undefined || y > 512) return; // skip the thin edge near the water
+          pine(x, y + 6 + hgt * 0.1, hgt); // sink the base into the hill so no gap shows
+        };
+        for (var x = 8; x < 470; x += rand(16, 30)) plant(x, rand(40, 70) * (1 - x / 900));
+        for (var x2 = 1432; x2 > 990; x2 -= rand(16, 30)) plant(x2, rand(40, 72) * (1 - (1440 - x2) / 900));
+
+        // shimmer lines on the water
+        var shimmers = document.getElementById("shimmers");
+        for (var j = 0; j < 72; j++) { // the last 26 fill the extra lake shown on tall screens
+          var y = j < 46 ? rand(545, 890) : rand(890, 1400);
+          var depth = Math.min(y, 960) - 520; // lines stop growing past the usual bottom edge
+          var len = rand(14, 46) * (0.6 + depth / 380);
+          var sx = rand(0, 1440);
+          el("line", {
+            class: "shimmer", x1: sx, y1: y, x2: sx + len, y2: y,
+            stroke: "var(--shimmer)", "stroke-width": 1.5 + depth / 220, "stroke-linecap": "round",
+            style: "stroke: var(--shimmer); animation-delay:" + rand(-6, 0) + "s;animation-duration:" + rand(5, 9) + "s"
+          }, shimmers);
+        }
+
+        // sun / moon path on water — follows the sun's x position
+        var sunpath = document.getElementById("sunpath");
+        var drawSunPath = function () {
+          sunpath.innerHTML = "";
+          var css = getComputedStyle(root);
+          var body = root.getAttribute("data-time") === "night" ? "--moon-x" : "--sun-x";
+          var cx = parseFloat(css.getPropertyValue(body)) || 720;
+          cx = Math.max(parseFloat(css.getPropertyValue("--view-min")) || 0, Math.min(parseFloat(css.getPropertyValue("--view-max")) || 1440, cx));
+          for (var k = 0; k < 9; k++) {
+            var yy = 530 + k * 16 + k * k * 1.2;
+            var half = rand(20, 46) - k * 1.5;
+            el("line", {
+              class: "shimmer", x1: cx - half + rand(-8, 8), y1: yy, x2: cx + half + rand(-8, 8), y2: yy,
+              "stroke-width": 2.5, "stroke-linecap": "round",
+              style: "stroke: var(--reflect); animation-delay:" + rand(-6, 0) + "s;animation-duration:" + rand(4, 7) + "s"
+            }, sunpath);
+          }
+        };
+        drawSunPath();
+        var resizeTimer;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(drawSunPath, 150);
+        });
+        // when the sun and moon hand off, clear the reflection until the new one is up
+        var reflectTimer;
+        toggle.addEventListener("click", function () {
+          clearTimeout(reflectTimer);
+          var t = root.getAttribute("data-time");
+          if (t === "night" || t === "dawn") {
+            sunpath.innerHTML = "";
+            reflectTimer = setTimeout(drawSunPath, t === "night" ? 2000 : 3000);
+          } else {
+            drawSunPath();
+          }
+        });
+
+        // a tiny hiker wandering along the foothills
+        (function () {
+          var mid = document.getElementById("mid");
+          var ridge = {};
+          var len = mid.getTotalLength();
+          for (var s = 0; s <= len; s += 1.5) {
+            var pt = mid.getPointAtLength(s);
+            var key = Math.round(pt.x);
+            if (pt.y < 518 && (ridge[key] === undefined || pt.y < ridge[key])) ridge[key] = pt.y;
+          }
+          var ridgeAt = function (x) {
+            var k = Math.round(Math.max(0, Math.min(1440, x)));
+            for (var d = 0; d < 6; d++) {
+              if (ridge[k + d] !== undefined) return ridge[k + d];
+              if (ridge[k - d] !== undefined) return ridge[k - d];
+            }
+            return 440;
+          };
+
+          var layer = document.getElementById("hiker");
+          // soft contact shadow that hugs the ridgeline, falling away from the sun / moon
+          var shadow = el("path", { class: "hiker-shadow" }, layer);
+          var SHADOW_HALF = 4.8, SHADOW_DEPTH = 1.1, SHADOW_STEPS = 10;
+          var drawShadow = function (cx) {
+            var top = [], bottom = [];
+            for (var i = 0; i <= SHADOW_STEPS; i++) {
+              var t = i / SHADOW_STEPS;
+              var sx = cx - SHADOW_HALF + t * SHADOW_HALF * 2;
+              var gy = ridgeAt(sx) + 0.15;
+              var taper = Math.pow(Math.sin(Math.PI * t), 0.8); // pointed at both ends
+              top.push(sx.toFixed(2) + " " + gy.toFixed(2));
+              bottom.unshift(sx.toFixed(2) + " " + (gy + SHADOW_DEPTH * taper).toFixed(2));
+            }
+            shadow.setAttribute("d", "M" + top.join(" L") + " L" + bottom.join(" L") + " Z");
+          };
+          var g = el("g", { class: "hiker" }, layer);
+          var sunX = 330, sunCheck = 0;
+          var line = function () { return el("line", {}, g); };
+          var legA = line(), legB = line(), armA = line(), pole = line(), torso = line();
+          el("rect", { x: -2.4, y: -10, width: 2.2, height: 4, rx: 0.9 }, g);
+          var head = el("circle", { r: 1.45 }, g);
+          var set = function (n, x1, y1, x2, y2) {
+            n.setAttribute("x1", x1); n.setAttribute("y1", y1);
+            n.setAttribute("x2", x2); n.setAttribute("y2", y2);
+          };
+
+          var SCALE = 0.95, STRIDE = 3.4, LEG = 5;
+          var x = rand(160, 1280);
+          var dir = Math.random() < 0.5 ? 1 : -1;
+          var pace = rand(4.5, 6.5);       // units per second (crosses the screen in ~4–5 min)
+          var phase = 0, moving = 1;       // 1 = walking, 0 = standing (used for reduced motion)
+          var state = "walk", timer = 0;
+
+          var render = function () {
+            var swing = Math.sin(phase) * 0.5 * moving;
+            var hipY = -LEG;
+            set(legA, 0, hipY, Math.sin(swing) * LEG, hipY + Math.cos(swing) * LEG);
+            set(legB, 0, hipY, Math.sin(-swing) * LEG, hipY + Math.cos(-swing) * LEG);
+            var sx = 0.7, sy = -9.6; // shoulder, leaning slightly forward
+            set(torso, 0, hipY, sx, sy);
+            var arm = -swing * 0.8;
+            var hx = sx + Math.sin(arm + 0.25) * 3.6, hy = sy + Math.cos(arm + 0.25) * 3.6;
+            set(armA, sx, sy, hx, hy);
+            set(pole, hx, hy - 1.2, hx + 1.4 + Math.sin(arm) * 1.5, 0); // trekking pole planted ahead
+            head.setAttribute("cx", 1.1);
+            head.setAttribute("cy", -11.3);
+            var bob = -Math.abs(Math.cos(phase)) * 0.35 * moving;
+            var ground = ridgeAt(x) + 0.6;
+            g.setAttribute("transform",
+              "translate(" + x.toFixed(2) + " " + (ground + bob).toFixed(2) + ") scale(" + dir * SCALE + " " + SCALE + ")");
+            drawShadow(x + (x < sunX ? -1.6 : 1.6));
+          };
+
+          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            moving = 0;
+            render();
+            return;
+          }
+
+          var last = null;
+          var tick = function (now) {
+            var dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
+            if ((sunCheck -= dt) <= 0) {
+              sunCheck = 1;
+              var lightCss = getComputedStyle(root);
+              sunX = parseFloat(lightCss.getPropertyValue(root.getAttribute("data-time") === "night" ? "--moon-x" : "--sun-x")) || 330;
+            }
+            last = now;
+
+            if (state === "away") {
+              timer -= dt;
+              if (timer <= 0) {
+                dir = Math.random() < 0.5 ? 1 : -1;
+                x = dir > 0 ? -14 : 1454;
+                pace = rand(4.5, 6.5);
+                state = "walk";
+                g.style.visibility = shadow.style.visibility = "visible";
+              }
+            } else {
+              // slower uphill, a little quicker downhill
+              var rise = (ridgeAt(x) - ridgeAt(x + dir * 4)) / 4;
+              var speed = pace * moving * (1 - Math.max(-0.25, Math.min(0.5, rise * 2.2)));
+              x += dir * speed * dt;
+              phase += (speed * dt / STRIDE) * Math.PI;
+              if (x < -16 || x > 1456) {
+                state = "away";
+                timer = rand(20, 60);
+                g.style.visibility = shadow.style.visibility = "hidden";
+              }
+              render();
+            }
+            requestAnimationFrame(tick);
+          };
+          render();
+          requestAnimationFrame(tick);
+        })();
+      })();
+    </script>
   </body>
 </html>
