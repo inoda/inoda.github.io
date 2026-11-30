@@ -10,7 +10,7 @@
       // pick the time of day before first paint so there's no flash of "day"
       (function () {
         var h = new Date().getHours();
-        var t = h >= 5 && h < 8 ? "dawn" : h >= 8 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night";
+        var t = h >= 5 && h < 10 ? "dawn" : h >= 10 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night";
         document.documentElement.setAttribute("data-time", t);
         document.documentElement.classList.add("preload");
       })();
